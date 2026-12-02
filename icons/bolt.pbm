@@ -1,0 +1,16 @@
+P1
+# Lightning bolt: an upper stroke slanting down-left into a waist bar, then a
+# tapering lower stroke to a point.
+6 12
+0 0 0 1 1 0
+0 0 1 1 0 0
+0 1 1 0 0 0
+1 1 0 0 0 0
+1 1 1 1 1 0
+0 1 1 1 1 0
+0 0 1 1 1 0
+0 0 0 1 1 0
+0 0 1 1 0 0
+0 1 1 0 0 0
+1 1 0 0 0 0
+1 0 0 0 0 0

@@ -1,0 +1,41 @@
+# Dependency audit: `cargo audit` checks the tracked Cargo.lock against the
+# RustSec advisory database and fails on a known vulnerability (warnings, such
+# as unmaintained crates, only print). Advisories appear without any change to
+# the repository, so besides pull requests and pushes it also runs weekly.
+name: Audit
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+  schedule:
+    - cron: "17 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  audit:
+    name: cargo audit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install cargo-audit
+        uses: taiki-e/install-action@43dc658ea8a4fa76c68a84c0acd17c34169b6e2a # v2.90.12
+        with:
+          tool: cargo-audit@0.23.0
+
+      - name: Audit Cargo.lock
+        run: cargo audit

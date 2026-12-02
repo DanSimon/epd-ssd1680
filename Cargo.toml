@@ -1,0 +1,28 @@
+[package]
+edition      = "2024"
+name         = "epd-ssd1680"
+rust-version = "1.88"
+version      = "0.1.0"
+authors      = ["Dan Simon <287961+DanSimon@users.noreply.github.com>"]
+license      = "MIT OR Apache-2.0"
+description  = "no_std embedded Rust driver for SSD1680 e-paper displays, with blocking and async (embedded-hal 1.0) APIs and runtime panel selection"
+repository   = "https://github.com/DanSimon/epd-ssd1680"
+readme       = "README.md"
+keywords     = ["embedded", "no-std", "epaper", "ssd1680", "embedded-hal"]
+categories   = ["embedded", "no-std", "hardware-support"]
+include      = ["/src/", "/docs/", "/README.md", "/CHANGELOG.md", "/LICENSE-APACHE", "/LICENSE-MIT"]
+
+[features]
+default   = ["async", "text"]
+async     = ["dep:embedded-hal-async"]
+text      = ["dep:u8g2-fonts", "dep:heapless"]
+
+[dependencies]
+embedded-graphics   = "0.8"
+embedded-hal        = "1.0"
+embedded-hal-async  = { version = "1.0", optional = true }
+heapless            = { version = "0.9.4", optional = true }
+u8g2-fonts          = { version = "0.8", optional = true }
+
+[package.metadata.docs.rs]
+all-features = true

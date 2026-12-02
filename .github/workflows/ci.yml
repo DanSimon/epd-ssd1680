@@ -1,0 +1,176 @@
+# CI for epd-ssd1680. Each check is its own step, run once per feature set:
+# default (async + text), --no-default-features, and each feature on its own
+# (--no-default-features --features async, ... text).
+#
+# - build-and-test (stable): the formatting check, the generated-driver and
+#   icon-set checks, then build, test, clippy and rustdoc on every feature set,
+#   then a build of the packaged crate.
+# - embedded: a no_std build of every feature set for thumbv7em-none-eabihf.
+# - msrv: build and test of every feature set on the MSRV declared in
+#   Cargo.toml.
+#
+# CONTRIBUTING.md lists the same commands.
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+
+permissions:
+  contents: read
+
+# A newer push to the same branch or pull request supersedes the running checks.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build-and-test:
+    name: Build, test & lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install Rust stable
+        uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
+        with:
+          toolchain: stable
+          components: rustfmt, clippy
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+
+      - name: Format
+        run: cargo fmt --check
+
+      - name: Generated blocking driver is up to date
+        run: python3 tools/unasync.py --check
+
+      - name: Generated icon set is up to date
+        run: python3 tools/pbm2icon.py --check
+
+      - name: Build (default features)
+        run: cargo build
+
+      - name: Build (no default features)
+        run: cargo build --no-default-features
+
+      - name: Build (async only)
+        run: cargo build --no-default-features --features async
+
+      - name: Build (text only)
+        run: cargo build --no-default-features --features text
+
+      - name: Test (default features)
+        run: cargo test
+
+      - name: Test (no default features)
+        run: cargo test --no-default-features
+
+      - name: Test (async only)
+        run: cargo test --no-default-features --features async
+
+      - name: Test (text only)
+        run: cargo test --no-default-features --features text
+
+      - name: Clippy (default features)
+        run: cargo clippy --all-targets -- -D warnings
+
+      - name: Clippy (no default features)
+        run: cargo clippy --all-targets --no-default-features -- -D warnings
+
+      - name: Clippy (async only)
+        run: cargo clippy --all-targets --no-default-features --features async -- -D warnings
+
+      - name: Clippy (text only)
+        run: cargo clippy --all-targets --no-default-features --features text -- -D warnings
+
+      - name: Docs (default features)
+        run: RUSTDOCFLAGS="-D warnings" cargo doc --no-deps
+
+      - name: Docs (no default features)
+        run: RUSTDOCFLAGS="-D warnings" cargo doc --no-deps --no-default-features
+
+      - name: Docs (async only)
+        run: RUSTDOCFLAGS="-D warnings" cargo doc --no-deps --no-default-features --features async
+
+      - name: Docs (text only)
+        run: RUSTDOCFLAGS="-D warnings" cargo doc --no-deps --no-default-features --features text
+
+      # Builds the crate from the packaged files, so a file missing from
+      # `include` in Cargo.toml fails here.
+      - name: Package
+        run: cargo package --allow-dirty
+
+  embedded:
+    name: Build for thumbv7em-none-eabihf (no_std)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install Rust stable
+        uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
+        with:
+          toolchain: stable
+          targets: thumbv7em-none-eabihf
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+
+      - name: Build (default features)
+        run: cargo build --target thumbv7em-none-eabihf
+
+      - name: Build (no default features)
+        run: cargo build --target thumbv7em-none-eabihf --no-default-features
+
+      - name: Build (async only)
+        run: cargo build --target thumbv7em-none-eabihf --no-default-features --features async
+
+      - name: Build (text only)
+        run: cargo build --target thumbv7em-none-eabihf --no-default-features --features text
+
+  msrv:
+    name: MSRV (1.88)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install Rust 1.88
+        uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
+        with:
+          toolchain: "1.88"
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+
+      - name: Build (default features)
+        run: cargo +1.88 build
+
+      - name: Build (no default features)
+        run: cargo +1.88 build --no-default-features
+
+      - name: Build (async only)
+        run: cargo +1.88 build --no-default-features --features async
+
+      - name: Build (text only)
+        run: cargo +1.88 build --no-default-features --features text
+
+      - name: Test (default features)
+        run: cargo +1.88 test
+
+      - name: Test (no default features)
+        run: cargo +1.88 test --no-default-features
+
+      - name: Test (async only)
+        run: cargo +1.88 test --no-default-features --features async
+
+      - name: Test (text only)
+        run: cargo +1.88 test --no-default-features --features text
