@@ -2,6 +2,7 @@
 
 [![crates.io](https://img.shields.io/crates/v/epd-ssd1680.svg)](https://crates.io/crates/epd-ssd1680)
 [![docs.rs](https://docs.rs/epd-ssd1680/badge.svg)](https://docs.rs/epd-ssd1680)
+[![CI](https://github.com/DanSimon/epd-ssd1680/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/DanSimon/epd-ssd1680/actions/workflows/ci.yml?query=branch%3Amaster)
 
 A `no_std` embedded Rust driver for e-paper panels with the **SSD1680**
 controller (and the command-compatible **SSD1681**), with blocking
